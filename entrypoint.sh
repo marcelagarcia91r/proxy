@@ -46,6 +46,18 @@ export LARAVEL_APP_URL
 envsubst '${PORT} ${MAX_UPLOAD_SIZE} ${PROXY_TIMEOUT} ${LARAVEL_BACKEND} ${LARAVEL_HOST} ${LARAVEL_APP_URL}' \
     < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
 
+# Configurar PHP-FPM para usar socket unix
+echo "Configurando PHP-FPM..."
+mkdir -p /run/php
+sed -i 's|listen = 127.0.0.1:9000|listen = /run/php/php-fpm.sock|g' /etc/php83/php-fpm.d/www.conf
+sed -i 's|;listen.owner = nobody|listen.owner = nginx|g' /etc/php83/php-fpm.d/www.conf
+sed -i 's|;listen.group = nobody|listen.group = nginx|g' /etc/php83/php-fpm.d/www.conf
+sed -i 's|;listen.mode = 0660|listen.mode = 0660|g' /etc/php83/php-fpm.d/www.conf
+
+# Iniciar PHP-FPM en background
+echo "Iniciando PHP-FPM..."
+php-fpm83 &
+
 # Verificar configuración de Nginx
 echo "Verificando configuración de Nginx..."
 nginx -t

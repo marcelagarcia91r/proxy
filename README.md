@@ -109,3 +109,51 @@ $proxy->save();
 ```
 
 Los cambios son **inmediatos**, sin necesidad de redesplegar el proxy.
+
+## Proxy HTTP para Telegram
+
+Este proxy también incluye funcionalidad de **proxy HTTP forward** para peticiones salientes a la API de Telegram, útil cuando la IP del servidor principal está bloqueada por Telegram.
+
+### ¿Cómo funciona?
+
+```
+Laravel (VPS bloqueada) → Proxy Render → api.telegram.org
+                            (IP limpia)
+```
+
+### Endpoint disponible
+
+**POST** `/telegram-proxy.php`
+
+**Payload:**
+```json
+{
+  "bot_token": "tu_token_de_bot",
+  "method": "sendMessage",
+  "params": {
+    "chat_id": "123456789",
+    "text": "Mensaje de prueba",
+    "parse_mode": "Markdown"
+  }
+}
+```
+
+**Respuesta:** La respuesta original de la API de Telegram
+
+### Uso desde Laravel
+
+El `TelegramController` usa automáticamente este proxy. Detecta el dominio del proxy mediante el header `X-Proxy-Domain` y usa ese mismo proxy para las peticiones salientes:
+
+```php
+// Petición entra por: https://proxy1.onrender.com
+// Header X-Proxy-Domain: proxy1.onrender.com
+// Laravel usa: https://proxy1.onrender.com/telegram-proxy.php
+// Proxy reenvía a: https://api.telegram.org/bot{token}/...
+```
+
+### Ventajas
+
+- **Sin bloqueo**: Telegram ve la IP de Render, no la del VPS
+- **Automático**: Usa el mismo proxy por el que entró la petición
+- **Multi-proxy**: Cada dominio usa su propio proxy
+- **Fallback**: Si no detecta proxy, hace petición directa (desarrollo local)
